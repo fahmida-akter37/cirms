@@ -1,0 +1,309 @@
+{% extends 'incidents/base.html' %}
+{% block title %}Reporter Dashboard | CIRMS{% endblock %}
+
+{% block content %}
+<style>
+    nav.navbar { display: none !important; }
+    body { background: #F1F5F9 !important; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; color: #0F172A; margin: 0; }
+    body > .container, .container.pb-5 { max-width: 100% !important; width: 100% !important; padding: 0 !important; margin: 0 !important; }
+
+    /* Unified Enterprise Layout */
+    .cirms-wrapper { display: flex; min-height: 100vh; width: 100%; }
+
+    /* Left Sidebar (Matches Report Page 100%) */
+    .cirms-sidebar { width: 235px; background: #FFFFFF; border-right: 1px solid #E2E8F0; padding: 1.25rem 0.85rem; display: flex; flex-direction: column; flex-shrink: 0; }
+    .sidebar-logo { display: flex; flex-direction: column; align-items: center; padding-bottom: 1.15rem; margin-bottom: 0.85rem; border-bottom: 1px solid #F1F5F9; text-decoration: none; }
+    .sidebar-menu { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+    .sidebar-item { display: flex; align-items: center; gap: 12px; padding: 0.7rem 0.95rem; border-radius: 9px; color: #1E293B; font-size: 0.92rem; font-weight: 500; text-decoration: none; transition: 0.15s; cursor: pointer; }
+    .sidebar-item i { font-size: 1.1rem; color: #475569; width: 20px; text-align: center; }
+    .sidebar-item:hover { background: #F1F5F9; color: #0F172A; }
+    .sidebar-item.active { background: linear-gradient(135deg, #1D63DC 0%, #2563EB 100%); color: #FFFFFF; font-weight: 600; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28); }
+    .sidebar-item.active i { color: #FFFFFF; }
+
+    /* Right Workspace */
+    .cirms-main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    .cirms-topbar { height: 64px; background: #FFFFFF; border-bottom: 1px solid #E2E8F0; padding: 0 1.75rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+    .topbar-search { display: flex; align-items: center; background: #F1F5F9; border-radius: 8px; padding: 0.45rem 0.85rem; width: 320px; max-width: 100%; }
+    .topbar-search input { border: none; outline: none; background: transparent; font-size: 0.9rem; width: 100%; margin-left: 8px; color: #0F172A; }
+
+    .cirms-content { padding: 1.6rem 1.85rem 2.5rem; max-width: 1380px; width: 100%; }
+
+    /* 4 KPI Cards */
+    .kpi-card { background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 12px; padding: 1.15rem 1.25rem; box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04); display: flex; align-items: center; justify-content: space-between; border-left: 4px solid #0B192C; transition: transform 0.15s ease; }
+    .kpi-card:hover { transform: translateY(-2px); }
+    .kpi-icon { width: 42px; height: 42px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; }
+
+    /* Section Panels */
+    .panel-box { background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 12px; box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04); margin-bottom: 1.4rem; overflow: hidden; }
+    .panel-head { padding: 0.95rem 1.35rem; border-bottom: 1px solid #F1F5F9; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; }
+
+    /* Filter Pills */
+    .pill-btn { background: #F8FAFC; border: 1px solid #E2E8F0; color: #475569; font-size: 0.78rem; font-weight: 600; padding: 4px 12px; border-radius: 999px; cursor: pointer; }
+    .pill-btn.active { background: #0B192C; border-color: #0B192C; color: #FFFFFF; }
+
+    /* Clean Table */
+    .soc-table thead th { background: #F8FAFC; color: #475569; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; padding: 0.85rem 1.15rem; border-bottom: 1px solid #E2E8F0; }
+    .soc-table tbody td { padding: 0.9rem 1.15rem; border-bottom: 1px solid #F1F5F9; font-size: 0.88rem; }
+
+    @media (max-width: 820px) { .cirms-sidebar { display: none; } .cirms-content { padding: 1.15rem; } }
+</style>
+
+<div class="cirms-wrapper">
+    <!-- Left Sidebar -->
+    <aside class="cirms-sidebar">
+        <a href="{% url 'user_dashboard' %}" class="sidebar-logo">
+            <svg width="42" height="48" viewBox="0 0 48 54" fill="none">
+                <path d="M24 2L4 10V25.5C4 38.6 12.5 50.6 24 53.5C35.5 50.6 44 38.6 44 25.5V10L24 2Z" fill="#1D4ED8"/>
+                <path d="M24 5.2L7 12V25.3C7 36.8 14.3 47.4 24 50.1C33.7 47.4 41 36.8 41 25.3V12L24 5.2Z" fill="#FFFFFF"/>
+                <path d="M24 7.5L9.5 13.3V25.2C9.5 35.4 15.8 44.8 24 47.4V7.5Z" fill="#3B82F6"/>
+                <path d="M24 7.5L38.5 13.3V25.2C38.5 35.4 32.2 44.8 24 47.4V7.5Z" fill="#1E40AF"/>
+            </svg>
+            <span class="fw-bold small mt-1" style="color: #0B192C; letter-spacing: 0.8px;">CIRMS PORTAL</span>
+        </a>
+
+        <ul class="sidebar-menu">
+            <li>
+                <a href="{% url 'user_dashboard' %}" class="sidebar-item active">
+                    <i class="bi bi-grid"></i><span>Dashboard</span>
+                </a>
+            </li>
+            <li>
+                <a href="{% url 'report_incident' %}" class="sidebar-item">
+                    <i class="bi bi-file-earmark-plus"></i><span>New Report</span>
+                </a>
+            </li>
+            <li>
+                <a href="#myReportsSection" class="sidebar-item">
+                    <i class="bi bi-file-earmark-text"></i><span>My Reports</span>
+                </a>
+            </li>
+            <li>
+                <a class="sidebar-item" data-bs-toggle="modal" data-bs-target="#threatModal">
+                    <i class="bi bi-shield-plus"></i><span>Threat Intelligence</span>
+                </a>
+            </li>
+            <li>
+                {% if request.user.is_staff %}
+                <a href="{% url 'admin_dashboard' %}" class="sidebar-item"><i class="bi bi-gear"></i><span>Admin Settings</span></a>
+                {% else %}
+                <a class="sidebar-item" data-bs-toggle="modal" data-bs-target="#rbacModal"><i class="bi bi-gear"></i><span>Admin Settings</span></a>
+                {% endif %}
+            </li>
+            <li>
+                <a class="sidebar-item" data-bs-toggle="modal" data-bs-target="#profileModal">
+                    <i class="bi bi-person"></i><span>Profile</span>
+                </a>
+            </li>
+        </ul>
+
+        <div class="mt-auto pt-3 border-top">
+            <div class="d-flex justify-content-between align-items-center mb-2 px-1">
+                <span class="small text-muted fw-semibold">Session Role</span>
+                <span class="badge" style="background: #0B192C;">Role: Reporter</span>
+            </div>
+            <a href="{% url 'logout' %}" class="btn btn-outline-danger btn-sm w-100 fw-semibold">
+                <i class="bi bi-box-arrow-right me-1"></i>Logout
+            </a>
+        </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="cirms-main">
+        <!-- Top Header -->
+        <header class="cirms-topbar">
+            <div class="topbar-search">
+                <i class="bi bi-search text-secondary"></i>
+                <input type="text" id="reportSearchBox" placeholder="Search submitted incidents..." onkeyup="applyTableFilters()">
+            </div>
+
+            <div class="d-flex align-items-center gap-3">
+                <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2 rounded-pill d-none d-sm-inline">
+                    ● Active Reporter Session
+                </span>
+                <div class="dropdown">
+                    <button class="btn btn-sm btn-light border dropdown-toggle fw-semibold d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown">
+                        <i class="bi bi-person-circle text-primary"></i><span>{{ request.user.username }}</span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                        <li><a class="dropdown-item small" href="{% url 'report_incident' %}"><i class="bi bi-plus-circle me-2"></i>New Report</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item small text-danger" href="{% url 'logout' %}"><i class="bi bi-box-arrow-right me-2"></i>Logout</a></li>
+                    </ul>
+                </div>
+            </div>
+        </header>
+
+        <!-- Content Area -->
+        <main class="cirms-content">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+                <div>
+                    <h1 class="h3 fw-bold mb-1" style="color: #0B192C;">My Incident Tracking Dashboard</h1>
+                    <p class="text-muted small mb-0">Track submitted security reports, admin feedback, and real-time alert updates.</p>
+                </div>
+                <a href="{% url 'report_incident' %}" class="btn btn-primary fw-semibold px-3 py-2 rounded-3" style="background: #1D63DC; border: none;">
+                    <i class="bi bi-exclamation-triangle me-1"></i>Report New Incident
+                </a>
+            </div>
+
+            <!-- 4 KPI Cards -->
+            <div class="row g-3 mb-4">
+                <div class="col-sm-6 col-xl-3">
+                    <div class="kpi-card" style="border-left-color: #0B192C;">
+                        <div>
+                            <div class="text-muted small fw-semibold">Total Submitted</div>
+                            <div class="fs-2 fw-bold mt-1" style="color: #0B192C;">{{ incidents|length }}</div>
+                        </div>
+                        <div class="kpi-icon" style="background: #F1F5F9; color: #0B192C;"><i class="bi bi-folder2-open"></i></div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <div class="kpi-card" style="border-left-color: #D97706;">
+                        <div>
+                            <div class="text-muted small fw-semibold">Open / Pending</div>
+                            <div class="fs-2 fw-bold mt-1" style="color: #D97706;" id="kpiOpenCount">0</div>
+                        </div>
+                        <div class="kpi-icon" style="background: #FEF3C7; color: #D97706;"><i class="bi bi-clock-history"></i></div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <div class="kpi-card" style="border-left-color: #0284C7;">
+                        <div>
+                            <div class="text-muted small fw-semibold">Under Review</div>
+                            <div class="fs-2 fw-bold mt-1" style="color: #0284C7;" id="kpiReviewCount">0</div>
+                        </div>
+                        <div class="kpi-icon" style="background: #E0F2FE; color: #0284C7;"><i class="bi bi-search"></i></div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <div class="kpi-card" style="border-left-color: #059669;">
+                        <div>
+                            <div class="text-muted small fw-semibold">Resolved</div>
+                            <div class="fs-2 fw-bold mt-1" style="color: #059669;" id="kpiResolvedCount">0</div>
+                        </div>
+                        <div class="kpi-icon" style="background: #DCFCE7; color: #059669;"><i class="bi bi-check-circle-fill"></i></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Admin Review Notifications -->
+            <div class="panel-box" style="border-top: 3px solid #1D63DC;">
+                <div class="panel-head">
+                    <h6 class="fw-bold mb-0" style="color: #0B192C;"><i class="bi bi-bell-fill text-warning me-2"></i>Admin Review Notifications</h6>
+                    <span class="badge bg-primary-subtle text-primary rounded-pill px-3">SOC Feedback Feed</span>
+                </div>
+                <div class="p-3">
+                    {% if notifications %}
+                        {% for note in notifications %}
+                        <div class="p-2 mb-2 rounded bg-light border small d-flex justify-content-between align-items-center">
+                            <span><i class="bi bi-info-circle-fill text-primary me-2"></i>{{ note.message }}</span>
+                            <span class="text-muted" style="font-size: 0.76rem;">{{ note.created_at|date:"M d, Y H:i" }}</span>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted small mb-0"><i class="bi bi-shield-check text-success me-1"></i>No review notifications yet. You will be alerted when a SOC Admin updates your report status or adds review notes.</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- My Reported Cybersecurity Incidents Table -->
+            <div class="panel-box" id="myReportsSection">
+                <div class="panel-head">
+                    <h6 class="fw-bold mb-0" style="color: #0B192C;"><i class="bi bi-table text-primary me-2"></i>My Reported Cybersecurity Incidents</h6>
+                    <div class="d-flex flex-wrap gap-1">
+                        <button type="button" class="pill-btn active" onclick="setStatusFilter('ALL', this)">All</button>
+                        <button type="button" class="pill-btn" onclick="setStatusFilter('Open', this)">Open</button>
+                        <button type="button" class="pill-btn" onclick="setStatusFilter('Under Review', this)">Under Review</button>
+                        <button type="button" class="pill-btn" onclick="setStatusFilter('Resolved', this)">Resolved</button>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 soc-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Title</th>
+                                <th>Category</th>
+                                <th>Severity</th>
+                                <th>Status</th>
+                                <th>Admin Review Note</th>
+                                <th>Submitted At</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if incidents %}
+                                {% for inc in incidents %}
+                                <tr class="rep-row" data-status="{{ inc.status }}">
+                                    <td class="fw-bold text-muted">#{{ inc.id }}</td>
+                                    <td class="fw-semibold text-dark">{{ inc.title }}</td>
+                                    <td><span class="badge bg-light text-dark border">{{ inc.category }}</span></td>
+                                    <td>
+                                        <span class="badge {% if inc.severity == 'Critical' or inc.severity == 'High' %}bg-danger{% elif inc.severity == 'Medium' %}bg-warning text-dark{% else %}bg-info text-dark{% endif %}">
+                                            {{ inc.severity }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="badge {% if inc.status == 'Resolved' %}bg-success{% elif inc.status == 'Under Review' %}bg-primary{% else %}bg-secondary{% endif %}">
+                                            {{ inc.status }}
+                                        </span>
+                                    </td>
+                                    <td class="small text-muted">{{ inc.admin_note|default:"Awaiting SOC triage..." }}</td>
+                                    <td class="small text-muted">{{ inc.created_at|date:"M d, Y H:i" }}</td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="7" class="text-center py-5">
+                                        <div class="text-muted small mb-2">No incidents reported yet. Click <strong>"Report New Incident"</strong> to submit one.</div>
+                                        <a href="{% url 'report_incident' %}" class="btn btn-sm btn-outline-primary fw-semibold">
+                                            <i class="bi bi-plus-circle me-1"></i>Submit Your First Report
+                                        </a>
+                                    </td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- Info Modals -->
+<div class="modal fade" id="threatModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><div class="modal-header bg-dark text-white"><h6 class="modal-title">Threat Intelligence Advisories</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div><div class="modal-body small">Active monitoring enabled for Phishing, Malware, Ransomware, and Unauthorized Access indicators.</div></div></div></div>
+<div class="modal fade" id="rbacModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><div class="modal-header bg-dark text-white"><h6 class="modal-title">Access Restricted (RBAC)</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div><div class="modal-body small">Admin Settings are restricted to SOC Administrators only.</div></div></div></div>
+<div class="modal fade" id="profileModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><div class="modal-header bg-dark text-white"><h6 class="modal-title">User Profile</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div><div class="modal-body small"><p class="mb-1"><strong>Username:</strong> {{ request.user.username }}</p><p class="mb-0"><strong>Role:</strong> Reporter</p></div></div></div></div>
+
+<script>
+let selectedStatus = 'ALL';
+
+document.addEventListener('DOMContentLoaded', function () {
+    let openCnt = 0, reviewCnt = 0, resolvedCnt = 0;
+    document.querySelectorAll('.rep-row').forEach(row => {
+        const st = row.getAttribute('data-status');
+        if (st === 'Resolved') resolvedCnt++;
+        else if (st === 'Under Review') reviewCnt++;
+        else openCnt++;
+    });
+    document.getElementById('kpiOpenCount').innerText = openCnt;
+    document.getElementById('kpiReviewCount').innerText = reviewCnt;
+    document.getElementById('kpiResolvedCount').innerText = resolvedCnt;
+});
+
+function setStatusFilter(status, btn) {
+    selectedStatus = status;
+    document.querySelectorAll('.pill-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    applyTableFilters();
+}
+
+function applyTableFilters() {
+    const q = (document.getElementById('reportSearchBox').value || '').toLowerCase();
+    document.querySelectorAll('.rep-row').forEach(row => {
+        const matchesText = row.innerText.toLowerCase().includes(q);
+        const matchesStatus = (selectedStatus === 'ALL') || (row.getAttribute('data-status') === selectedStatus);
+        row.style.display = (matchesText && matchesStatus) ? '' : 'none';
+    });
+}
+</script>
+{% endblock %}

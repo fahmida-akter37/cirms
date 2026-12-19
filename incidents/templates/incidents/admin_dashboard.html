@@ -1,0 +1,549 @@
+{% extends 'incidents/base.html' %}
+{% block title %}SOC Command Center | CIRMS{% endblock %}
+
+{% block content %}
+<style>
+    nav.navbar { display: none !important; }
+    body { background: #F1F5F9 !important; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; color: #0F172A; margin: 0; }
+    body > .container, .container.pb-5 { max-width: 100% !important; width: 100% !important; padding: 0 !important; margin: 0 !important; }
+
+    .soc-wrap { display: flex; min-height: 100vh; }
+    .soc-side { width: 250px; background: #0B1221; color: #CBD5E1; padding: 1.2rem 0.85rem; display: flex; flex-direction: column; flex-shrink: 0; }
+    .side-sec { font-size: 0.66rem; font-weight: 700; letter-spacing: 0.08em; color: #64748B; text-transform: uppercase; padding: 0.8rem 0.75rem 0.35rem; }
+    .side-link { display: flex; align-items: center; justify-content: space-between; padding: 0.58rem 0.85rem; border-radius: 9px; color: #CBD5E1; text-decoration: none; font-size: 0.86rem; margin-bottom: 3px; transition: 0.15s; cursor: pointer; }
+    .side-link:hover { background: rgba(255,255,255,0.07); color: #FFF; }
+    .side-link.active { background: linear-gradient(135deg, #1D63DC, #2563EB); color: #FFF; font-weight: 600; box-shadow: 0 4px 12px rgba(29,99,220,0.35); }
+
+    .kpi-card { background: #FFF; border: 1px solid #E2E8F0; border-radius: 13px; padding: 1.1rem 1.25rem; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 3px rgba(15,23,42,0.03); }
+    .kpi-ico { width: 42px; height: 42px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.15rem; }
+
+    .analytics-card { background: #FFF; border: 1px solid #E2E8F0; border-radius: 13px; padding: 1rem 1.25rem; height: 100%; box-shadow: 0 1px 3px rgba(15,23,42,0.03); }
+    .prog-track { height: 8px; background: #E2E8F0; border-radius: 999px; overflow: hidden; display: flex; }
+
+    .st-pill { border: 1px solid #E2E8F0; background: #F8FAFC; color: #475569; font-size: 0.75rem; font-weight: 600; padding: 4px 11px; border-radius: 999px; cursor: pointer; }
+    .st-pill.active { background: #0B1221; color: #FFF; border-color: #0B1221; }
+
+    .row-Critical td:first-child { border-left: 4px solid #EF4444; }
+    .row-High td:first-child { border-left: 4px solid #F97316; }
+    .row-Medium td:first-child { border-left: 4px solid #EAB308; }
+    .row-Low td:first-child { border-left: 4px solid #3B82F6; }
+
+    @keyframes voicePulse {``
+        0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); }
+        70% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+    .voice-speaking {
+        background: #DC2626 !important;
+        color: #FFF !important;
+        border-color: #DC2626 !important;
+        animation: voicePulse 1.2s infinite;
+    }
+    @media (max-width: 850px) { .soc-side { display: none; } }
+</style>
+
+<div class="soc-wrap">
+    <!-- Left SOC Workflow Sidebar -->
+    <aside class="soc-side">
+        <a href="{% url 'admin_dashboard' %}" class="d-flex align-items-center gap-2 text-decoration-none pb-3 border-bottom border-secondary border-opacity-25">
+            <div class="rounded-3 bg-primary text-white d-flex align-items-center justify-content-center" style="width:38px;height:38px;">
+                <i class="bi bi-shield-fill-check fs-5"></i>
+            </div>
+            <div>
+                <div class="fw-bold text-white lh-1 fs-6">CIRMS</div>
+                <small class="text-secondary" style="font-size:0.72rem;">Incident Response SOC</small>
+            </div>
+        </a>
+
+        <div class="side-sec">SOC Operations</div>
+        <a onclick="quickMenu('ALL', this, '#kpiRow')" class="side-link"><span><i class="bi bi-grid me-2"></i>Overview</span></a>
+        <a onclick="quickMenu('ALL', this, '#alertPanel')" class="side-link"><span><i class="bi bi-exclamation-triangle me-2"></i>Alerts</span><span class="badge bg-danger rounded-pill" id="sideAlertBadge">{{ unread_count|default:"0" }}</span></a>
+        <a onclick="quickMenu('ALL', this, '#queueCard')" class="side-link active" id="navAdminReview"><span><i class="bi bi-bell-fill me-2"></i>Admin Review</span><span class="badge bg-light text-primary rounded-pill" id="sideTotalBadge">{{ total_incidents|default:"0" }}</span></a>
+        <a onclick="quickMenu('Under Review', this, '#queueCard')" class="side-link"><span><i class="bi bi-search me-2"></i>Investigations</span><span class="badge bg-secondary rounded-pill" id="sideReviewBadge">{{ under_review|default:"0" }}</span></a>
+        <a onclick="quickMenu('Open', this, '#queueCard')" class="side-link"><span><i class="bi bi-clipboard-check me-2"></i>Status Update</span></a>
+
+        <div class="side-sec">Analytics &amp; Governance</div>
+        <a onclick="quickMenu('ALL', this, '#analyticsRow')" class="side-link"><span><i class="bi bi-bar-chart-line me-2"></i>Incident Analysis</span></a>
+        <a href="{% url 'report_incident' %}" class="side-link"><span><i class="bi bi-file-earmark-plus me-2"></i>Log New Report</span></a>
+        <a onclick="exportIncidentsCSV()" class="side-link"><span><i class="bi bi-file-earmark-spreadsheet me-2"></i>Export Reports (CSV)</span></a>
+        <a data-bs-toggle="modal" data-bs-target="#settingsModal" class="side-link"><span><i class="bi bi-gear me-2"></i>Settings</span></a>
+
+        <div class="mt-auto pt-3 border-top border-secondary border-opacity-25">
+            <a href="{% url 'logout' %}" class="btn btn-outline-danger btn-sm w-100 fw-semibold">
+                <i class="bi bi-box-arrow-right me-1"></i>Logout Session
+            </a>
+        </div>
+    </aside>
+
+    <!-- Main Right Workspace -->
+    <main class="flex-grow-1 p-4" style="min-width:0;">
+        <!-- Top Header -->
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+            <div>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <h1 class="h4 fw-bold mb-0 text-dark">Admin Review &amp; Alert Notification</h1>
+                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3">RBAC &middot; SOC Triage</span>
+                </div>
+                <p class="text-muted small mb-0 mt-1">Verify security alerts, conduct incident analysis, and update investigation statuses.</p>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <!-- Feature: Voice Alert & Live Briefing Controls -->
+                <button type="button" id="voiceToggleBtn" onclick="toggleVoiceAlert()" class="btn btn-sm btn-warning fw-semibold px-3 py-2 rounded-3">
+                    <i class="bi bi-volume-up-fill me-1"></i>Voice Alert: ON
+                </button>
+                <button type="button" onclick="playExecutiveBriefing()" class="btn btn-sm btn-dark fw-semibold px-3 py-2 rounded-3" title="Listen to full SOC dashboard status summary">
+                    <i class="bi bi-broadcast me-1 text-warning"></i>SOC Briefing
+                </button>
+
+                <button type="button" onclick="exportIncidentsCSV()" class="btn btn-sm btn-white bg-white border fw-semibold px-3 py-2 rounded-3">
+                    <i class="bi bi-download text-primary me-1"></i>Export CSV
+                </button>
+                <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3 py-2 d-none d-md-inline">● RBAC: Admin Active</span>
+                <div class="bg-white border rounded-pill py-1 px-3 d-flex align-items-center gap-2">
+                    <span class="badge bg-dark rounded-circle p-2">{{ request.user.username|slice:":2"|upper }}</span>
+                    <div class="lh-1">
+                        <div class="fw-bold small">{{ request.user.username }}</div>
+                        <small class="text-muted" style="font-size:0.68rem;">SOC Administrator</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4 Real Database KPI Cards -->
+        <div class="row g-3 mb-3" id="kpiRow">
+            <div class="col-sm-6 col-xl-3"><div class="kpi-card"><div><div class="text-muted small fw-semibold">Total Incidents</div><div class="fs-3 fw-bold" id="kpiTotal">{{ total_incidents|default:"0" }}</div></div><div class="kpi-ico bg-primary-subtle text-primary"><i class="bi bi-layers"></i></div></div></div>
+            <div class="col-sm-6 col-xl-3"><div class="kpi-card"><div><div class="text-muted small fw-semibold">Active High / Critical</div><div class="fs-3 fw-bold text-danger" id="kpiCritical">{{ critical_open|default:"0" }}</div></div><div class="kpi-ico bg-danger-subtle text-danger"><i class="bi bi-exclamation-triangle"></i></div></div></div>
+            <div class="col-sm-6 col-xl-3"><div class="kpi-card"><div><div class="text-muted small fw-semibold">Under Investigation</div><div class="fs-3 fw-bold text-info" id="kpiReview">{{ under_review|default:"0" }}</div></div><div class="kpi-ico bg-info-subtle text-info"><i class="bi bi-search"></i></div></div></div>
+            <div class="col-sm-6 col-xl-3"><div class="kpi-card"><div><div class="text-muted small fw-semibold">Resolved Incidents</div><div class="fs-3 fw-bold text-success" id="kpiResolved">{{ resolved_count|default:"0" }}</div></div><div class="kpi-ico bg-success-subtle text-success"><i class="bi bi-check-circle"></i></div></div></div>
+        </div>
+
+        <!-- 3-Column Live Incident Analysis Bar -->
+        <div class="row g-3 mb-4" id="analyticsRow">
+            <div class="col-md-4">
+                <div class="analytics-card">
+                    <div class="d-flex justify-content-between small fw-semibold mb-2">
+                        <span><i class="bi bi-shield-exclamation text-danger me-1"></i>Severity Breakdown</span>
+                        <span class="text-muted" id="sevSummaryText">0 records</span>
+                    </div>
+                    <div class="prog-track">
+                        <div id="barCritHigh" style="width:0%; background:#EF4444;"></div>
+                        <div id="barMedium" style="width:0%; background:#F59E0B;"></div>
+                        <div id="barLow" style="width:0%; background:#3B82F6;"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="analytics-card">
+                    <div class="d-flex justify-content-between small fw-semibold mb-2">
+                        <span><i class="bi bi-check2-all text-success me-1"></i>Resolution Progress</span>
+                        <span class="text-success" id="resRateText">0% Resolved</span>
+                    </div>
+                    <div class="prog-track">
+                        <div id="barResolved" style="width:0%; background:#10B981;"></div>
+                        <div id="barInProgress" style="width:0%; background:#2563EB;"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="analytics-card">
+                    <div class="small fw-semibold mb-1"><i class="bi bi-diagram-3 text-primary me-1"></i>Top Reported Categories</div>
+                    <div class="d-flex flex-wrap gap-1 mt-1" id="categoryBadges">
+                        <span class="badge bg-light text-muted border">Awaiting data...</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2-Column Split Grid -->
+        <div class="row g-4" id="queueCard">
+            <!-- Left: Incident Triage Queue -->
+            <div class="col-lg-8">
+                <div class="card border shadow-sm rounded-4 overflow-hidden">
+                    <div class="card-header bg-white py-3">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                            <div>
+                                <h6 class="fw-bold mb-0">Incident Triage &amp; Status Queue</h6>
+                                <small class="text-muted">Click Review to inspect evidence, update status, and send admin feedback.</small>
+                            </div>
+                            <div class="d-flex gap-2">
+                                <select id="sevSelect" class="form-select form-select-sm" style="width:135px;" onchange="filterQueue()">
+                                    <option value="ALL">All Severities</option>
+                                    <option value="Critical">Critical</option>
+                                    <option value="High">High</option>
+                                    <option value="Medium">Medium</option>
+                                    <option value="Low">Low</option>
+                                </select>
+                                <input type="text" id="qSearch" class="form-control form-control-sm" style="width:180px;" placeholder="Search ID, title..." onkeyup="filterQueue()">
+                            </div>
+                        </div>
+                        <div class="d-flex flex-wrap gap-1 pt-1">
+                            <button type="button" class="st-pill active" data-tab="ALL" onclick="setStatusTab('ALL', this)">All Reports</button>
+                            <button type="button" class="st-pill" data-tab="Open" onclick="setStatusTab('Open', this)">Open (Pending Update)</button>
+                            <button type="button" class="st-pill" data-tab="Under Review" onclick="setStatusTab('Under Review', this)">Under Investigation</button>
+                            <button type="button" class="st-pill" data-tab="Resolved" onclick="setStatusTab('Resolved', this)">Resolved</button>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light small text-uppercase text-muted">
+                                <tr><th>ID</th><th>Incident &amp; Category</th><th>Reporter</th><th>Severity</th><th>Status</th><th class="text-end">Action</th></tr>
+                            </thead>
+                            <tbody id="incidentTableBody">
+                                {% if incidents %}
+                                    {% for inc in incidents %}
+                                    <tr class="q-row row-{{ inc.severity }}" data-sev="{{ inc.severity }}" data-status="{{ inc.status }}" data-cat="{{ inc.category }}"
+                                        data-csv="#INC-{{ inc.id }},{{ inc.title|escapejs }},{{ inc.category|escapejs }},{{ inc.reporter.username|escapejs }},{{ inc.severity }},{{ inc.status }},{{ inc.created_at|date:'Y-m-d H:i' }}">
+                                        <td class="fw-bold">#INC-{{ inc.id }}</td>
+                                        <td><div class="fw-semibold">{{ inc.title }}</div><small class="text-muted">{{ inc.category }} &middot; {{ inc.created_at|date:"M d, Y h:i A" }}</small></td>
+                                        <td class="small text-secondary"><i class="bi bi-person me-1"></i>{{ inc.reporter.username }}</td>
+                                        <td>
+                                            <span class="badge rounded-pill {% if inc.severity == 'Critical' %}bg-danger-subtle text-danger{% elif inc.severity == 'High' %}bg-warning-subtle text-danger{% elif inc.severity == 'Medium' %}bg-warning-subtle text-dark{% else %}bg-info-subtle text-primary{% endif %}">
+                                                ● {{ inc.severity }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <span class="badge {% if inc.status == 'Resolved' %}bg-success{% elif inc.status == 'Under Review' %}bg-primary{% else %}bg-secondary{% endif %}">
+                                                {{ inc.status }}
+                                            </span>
+                                        </td>
+                                        <td class="text-end">
+                                            <a href="{% url 'review_incident' inc.id %}" class="btn btn-sm btn-primary fw-semibold px-3" style="background:#1D63DC;border:none;"><i class="bi bi-sliders me-1"></i>Review</a>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                {% else %}
+                                    <tr><td colspan="6" class="text-center py-5 text-muted small">No security incidents reported yet.</td></tr>
+                                {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right: Security Alert Notifications -->
+            <div class="col-lg-4" id="alertPanel">
+                <div class="card border shadow-sm rounded-4">
+                    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="d-flex align-items-center gap-2">
+                                <h6 class="fw-bold mb-0 text-danger"><i class="bi bi-exclamation-octagon-fill me-1"></i>Security Alerts</h6>
+                                <!-- Feature: Live Auto-Sync Status Badge -->
+                                <span id="liveSyncBadge" class="badge bg-success-subtle text-success border border-success-subtle rounded-pill" style="font-size:0.65rem;">● Live Sync</span>
+                            </div>
+                            <small class="text-muted" style="font-size:0.75rem;">Real-time alerts generated without page reload.</small>
+                        </div>
+                        <span id="alertCountBadge" class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill">{{ alerts|length }} Alert(s)</span>
+                    </div>
+                    <div class="card-body d-flex flex-column gap-3" id="alertListContainer">
+                        {% if alerts %}
+                            {% for alert in alerts %}
+                            <div class="p-3 border rounded-3 border-danger bg-danger-subtle bg-opacity-10 alert-item-card" data-alert-msg="{{ alert.message|escapejs }}">
+                                <div class="d-flex justify-content-between small mb-1">
+                                    <span class="fw-bold text-danger">LIVE SECURITY ALERT</span>
+                                    <span class="text-muted">{{ alert.created_at|timesince }} ago</span>
+                                </div>
+                                <p class="small fw-semibold text-dark mb-2">{{ alert.message }}</p>
+                                <div class="d-flex justify-content-end gap-2">
+                                    <!-- Feature: Individual Alert Voice Listen Button -->
+                                    <button type="button" onclick="speakText('Attention SOC Admin! {{ alert.message|escapejs }}', true)" class="btn btn-sm btn-outline-dark fw-semibold" title="Play Voice Alert">
+                                        <i class="bi bi-volume-up-fill me-1"></i>Listen
+                                    </button>
+                                    {% if alert.incident %}
+                                    <a href="{% url 'review_incident' alert.incident.id %}" class="btn btn-sm btn-danger fw-semibold">
+                                        <i class="bi bi-eye me-1"></i>Inspect &amp; Review
+                                    </a>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            {% endfor %}
+                        {% else %}
+                            <div class="text-center py-4">
+                                <i class="bi bi-shield-check text-success fs-2"></i>
+                                <div class="fw-semibold small mt-2">No Active Security Alerts</div>
+                                <p class="text-muted small mb-0">High or Critical severity incidents reported by users will appear here automatically.</p>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- System & RBAC Settings Modal -->
+<div class="modal fade" id="settingsModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4">
+            <div class="modal-header bg-dark text-white">
+                <h6 class="modal-title"><i class="bi bi-gear me-2"></i>CIRMS SOC System &amp; RBAC Settings</h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body small">
+                <div class="d-flex justify-content-between py-2 border-bottom"><span>Active Admin User</span><strong>{{ request.user.username }}</strong></div>
+                <div class="d-flex justify-content-between py-2 border-bottom"><span>Access Control Mode</span><span class="badge bg-success">RBAC Enforced</span></div>
+                <div class="d-flex justify-content-between py-2 border-bottom"><span>Auto-Refresh Polling</span><span class="badge bg-primary">Active (Every 7s)</span></div>
+                <div class="d-flex justify-content-between py-2 border-bottom"><span>Alert Trigger Threshold</span><strong>High &amp; Critical Severity</strong></div>
+                <div class="mt-3 text-end">
+                    <a href="/admin/" target="_blank" class="btn btn-sm btn-primary"><i class="bi bi-database me-1"></i>Open Django Admin Database</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let activeStatus = 'ALL';
+
+// Feature: SOC Two-Tone Alert Chime (Web Audio API)
+function playSocChime() {
+    try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+
+        [880, 1174.66].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+            gain.gain.setValueAtTime(0.08, now + idx * 0.14);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.14 + 0.28);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + idx * 0.14);
+            osc.stop(now + idx * 0.14 + 0.29);
+        });
+    } catch (e) {}
+}
+
+// Feature: Voice Alert & Live SOC Briefing Engine (Web Speech TTS)
+let voiceEnabled = localStorage.getItem('cirms_voice_alert') !== 'muted';
+let pendingVoiceMsg = '';
+
+function updateVoiceButtonUI(isSpeaking = false) {
+    const btn = document.getElementById('voiceToggleBtn');
+    if (!btn) return;
+    if (isSpeaking) {
+        btn.className = 'btn btn-sm fw-semibold px-3 py-2 rounded-3 voice-speaking';
+        btn.innerHTML = '<i class="bi bi-soundwave me-1"></i>Speaking Alert...';
+        return;
+    }
+    if (voiceEnabled) {
+        btn.className = 'btn btn-sm btn-warning fw-semibold px-3 py-2 rounded-3';
+        btn.innerHTML = '<i class="bi bi-volume-up-fill me-1"></i>Voice Alert: ON';
+    } else {
+        btn.className = 'btn btn-sm btn-outline-secondary bg-white fw-semibold px-3 py-2 rounded-3';
+        btn.innerHTML = '<i class="bi bi-volume-mute-fill me-1"></i>Voice Alert: OFF';
+    }
+}
+
+function speakText(message, withChime = false) {
+    if (!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    if (withChime) playSocChime();
+
+    const utterance = new SpeechSynthesisUtterance(message);
+    utterance.lang = 'en-US';
+    utterance.rate = 0.96;
+    utterance.pitch = 1.04;
+
+    utterance.onstart = () => updateVoiceButtonUI(true);
+    utterance.onend = () => updateVoiceButtonUI(false);
+    utterance.onerror = () => updateVoiceButtonUI(false);
+
+    setTimeout(() => {
+        window.speechSynthesis.speak(utterance);
+    }, withChime ? 260 : 0);
+}
+
+function toggleVoiceAlert() {
+    voiceEnabled = !voiceEnabled;
+    localStorage.setItem('cirms_voice_alert', voiceEnabled ? 'active' : 'muted');
+    updateVoiceButtonUI(false);
+    if (voiceEnabled) {
+        speakText("SOC Voice Alert system activated. Monitoring high and critical security incidents in real time.", true);
+    } else if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+    }
+}
+
+function playExecutiveBriefing() {
+    const total = document.getElementById('kpiTotal').innerText.trim();
+    const crit = document.getElementById('kpiCritical').innerText.trim();
+    const review = document.getElementById('kpiReview').innerText.trim();
+    const resolved = document.getElementById('kpiResolved').innerText.trim();
+    const summary = `SOC Command Center Status Briefing. Currently, there are ${total} total reported incidents, ${crit} active high or critical alerts, ${review} under investigation, and ${resolved} resolved incidents.`;
+    speakText(summary, true);
+}
+
+function recalculateAnalytics() {
+    const rows = document.querySelectorAll('.q-row');
+    const total = rows.length;
+    if (total === 0) return;
+
+    let ch = 0, med = 0, low = 0, res = 0, rev = 0;
+    const catCounts = {};
+
+    rows.forEach(r => {
+        const sev = r.getAttribute('data-sev');
+        const st = r.getAttribute('data-status');
+        const cat = r.getAttribute('data-cat') || 'Other';
+
+        if (sev === 'Critical' || sev === 'High') ch++;
+        else if (sev === 'Medium') med++;
+        else low++;
+
+        if (st === 'Resolved') res++;
+        else if (st === 'Under Review') rev++;
+
+        catCounts[cat] = (catCounts[cat] || 0) + 1;
+    });
+
+    document.getElementById('barCritHigh').style.width = ((ch / total) * 100) + '%';
+    document.getElementById('barMedium').style.width = ((med / total) * 100) + '%';
+    document.getElementById('barLow').style.width = ((low / total) * 100) + '%';
+    document.getElementById('sevSummaryText').innerText = `${ch} High/Crit · ${med} Med · ${low} Low`;
+
+    const resPct = Math.round((res / total) * 100);
+    document.getElementById('barResolved').style.width = resPct + '%';
+    document.getElementById('barInProgress').style.width = ((rev / total) * 100) + '%';
+    document.getElementById('resRateText').innerText = `${resPct}% Resolved (${res}/${total})`;
+
+    const catContainer = document.getElementById('categoryBadges');
+    catContainer.innerHTML = '';
+    Object.entries(catCounts).forEach(([name, count]) => {
+        catContainer.innerHTML += `<span class="badge bg-primary-subtle text-primary border border-primary-subtle">${name}: ${count}</span>`;
+    });
+}
+
+// Feature: No-Refresh Auto Voice Alert (Background Polling Every 7 Seconds)
+let knownAlertCount = parseInt("{{ alerts|length|default:'0' }}", 10);
+let knownCriticalCount = parseInt("{{ critical_open|default:'0' }}", 10);
+let knownLatestAlert = "{% if alerts %}{{ alerts.0.message|escapejs }}{% endif %}";
+
+async function checkLiveIncidentsWithoutRefresh() {
+    try {
+        const response = await fetch(window.location.href, {
+            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            cache: 'no-store'
+        });
+        if (!response.ok) return;
+
+        const htmlText = await response.text();
+        const doc = new DOMParser().parseFromString(htmlText, 'text/html');
+
+        const newAlertCards = doc.querySelectorAll('.alert-item-card');
+        const newAlertCount = newAlertCards.length;
+        const newCriticalCount = parseInt(doc.getElementById('kpiCritical')?.innerText.trim() || '0', 10);
+        const newLatestAlert = newAlertCards[0]?.getAttribute('data-alert-msg') || '';
+
+        const hasNewSecurityAlert =
+            (newAlertCount > knownAlertCount) ||
+            (newCriticalCount > knownCriticalCount) ||
+            (newLatestAlert && newLatestAlert !== knownLatestAlert);
+
+        // Silently sync KPI numbers, sidebar badges, alert list, and incident table
+        ['kpiTotal', 'kpiCritical', 'kpiReview', 'kpiResolved', 'sideAlertBadge', 'sideTotalBadge', 'sideReviewBadge', 'alertCountBadge'].forEach(id => {
+            const currentEl = document.getElementById(id);
+            const fetchedEl = doc.getElementById(id);
+            if (currentEl && fetchedEl) currentEl.innerText = fetchedEl.innerText;
+        });
+
+        const newAlertContainer = doc.getElementById('alertListContainer');
+        if (newAlertContainer) {
+            document.getElementById('alertListContainer').innerHTML = newAlertContainer.innerHTML;
+        }
+
+        const newTableBody = doc.getElementById('incidentTableBody');
+        if (newTableBody) {
+            document.getElementById('incidentTableBody').innerHTML = newTableBody.innerHTML;
+            recalculateAnalytics();
+            filterQueue();
+        }
+
+        if (hasNewSecurityAlert && voiceEnabled) {
+            const voiceWarning = newLatestAlert
+                ? `Attention SOC Admin! New security alert received: ${newLatestAlert}. Immediate review required.`
+                : "Attention SOC Admin! A new high or critical security incident has just been reported.";
+            speakText(voiceWarning, true);
+        }
+
+        knownAlertCount = newAlertCount;
+        knownCriticalCount = newCriticalCount;
+        knownLatestAlert = newLatestAlert;
+    } catch (err) {
+        // Ignore transient network errors during background sync
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+    updateVoiceButtonUI(false);
+    recalculateAnalytics();
+
+    if (voiceEnabled && (knownCriticalCount > 0 || knownAlertCount > 0)) {
+        pendingVoiceMsg = knownLatestAlert
+            ? `Attention SOC Admin! Security alert active: ${knownLatestAlert}. Immediate review required.`
+            : "Attention SOC Admin! A critical or high security alert requires your immediate review.";
+        speakText(pendingVoiceMsg, true);
+
+        document.addEventListener('click', function playOnFirstInteraction() {
+            if (pendingVoiceMsg && voiceEnabled) {
+                speakText(pendingVoiceMsg, true);
+                pendingVoiceMsg = '';
+            }
+        }, { once: true });
+    }
+
+    // Start background polling every 7 seconds for No-Refresh Auto Voice Alerts
+    setInterval(checkLiveIncidentsWithoutRefresh, 7000);
+});
+
+function quickMenu(statusFilter, linkEl, targetSelector) {
+    document.querySelectorAll('.side-link').forEach(l => l.classList.remove('active'));
+    linkEl.classList.add('active');
+
+    activeStatus = statusFilter;
+    document.querySelectorAll('.st-pill').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-tab') === statusFilter);
+    });
+    filterQueue();
+
+    const target = document.querySelector(targetSelector);
+    if (target) target.scrollIntoView({ behavior: 'smooth' });
+}
+
+function setStatusTab(st, btn) {
+    activeStatus = st;
+    document.querySelectorAll('.st-pill').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    filterQueue();
+}
+
+function filterQueue() {
+    const s = document.getElementById('sevSelect').value;
+    const q = document.getElementById('qSearch').value.toLowerCase();
+    document.querySelectorAll('.q-row').forEach(r => {
+        const okSev = (s === 'ALL') || (r.getAttribute('data-sev') === s);
+        const okSt = (activeStatus === 'ALL') || (r.getAttribute('data-status') === activeStatus);
+        const okQ = r.innerText.toLowerCase().includes(q);
+        r.style.display = (okSev && okSt && okQ) ? '' : 'none';
+    });
+}
+
+function exportIncidentsCSV() {
+    const rows = document.querySelectorAll('.q-row');
+    if (rows.length === 0) {
+        alert('No incident records available to export.');
+        return;
+    }
+    let csvContent = "Incident ID,Title,Category,Reporter,Severity,Status,Reported At\n";
+    rows.forEach(r => { csvContent += r.getAttribute('data-csv') + "\n"; });
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = 'CIRMS_SOC_Incident_Report.csv';
+    link.click();
+}
+</script>
+{% endblock %}

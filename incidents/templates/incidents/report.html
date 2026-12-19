@@ -1,0 +1,308 @@
+{% extends 'incidents/base.html' %}
+{% block title %}Submit Incident Report | CIRMS{% endblock %}
+
+{% block content %}
+<style>
+    nav.navbar { display: none !important; }
+    body { background: #EEF2F6 !important; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; color: #0F172A; margin: 0; }
+    body > .container, .container.pb-5 { max-width: 100% !important; width: 100% !important; padding: 0 !important; margin: 0 !important; }
+
+    /* App Layout */
+    .cirms-wrapper { display: flex; min-height: 100vh; width: 100%; }
+
+    /* Left Sidebar */
+    .cirms-sidebar { width: 235px; background: #FFFFFF; border-right: 1px solid #E2E8F0; padding: 1.25rem 0.85rem; display: flex; flex-direction: column; flex-shrink: 0; }
+    .sidebar-logo { display: flex; flex-direction: column; align-items: center; padding-bottom: 1.15rem; margin-bottom: 0.85rem; border-bottom: 1px solid #F1F5F9; text-decoration: none; }
+    .sidebar-menu { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+    .sidebar-item { display: flex; align-items: center; gap: 12px; padding: 0.7rem 0.95rem; border-radius: 9px; color: #1E293B; font-size: 0.92rem; font-weight: 500; text-decoration: none; transition: 0.15s; cursor: pointer; }
+    .sidebar-item i { font-size: 1.1rem; color: #475569; width: 20px; text-align: center; }
+    .sidebar-item:hover { background: #F1F5F9; color: #0F172A; }
+    .sidebar-item.active { background: linear-gradient(135deg, #1D63DC 0%, #2563EB 100%); color: #FFFFFF; font-weight: 600; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28); }
+    .sidebar-item.active i { color: #FFFFFF; }
+
+    /* Right Workspace */
+    .cirms-main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    .cirms-topbar { height: 64px; background: #FFFFFF; border-bottom: 1px solid #E2E8F0; padding: 0 1.75rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+    .topbar-search { display: flex; align-items: center; background: #F1F5F9; border-radius: 8px; padding: 0.45rem 0.85rem; width: 300px; max-width: 100%; }
+    .topbar-search input { border: none; outline: none; background: transparent; font-size: 0.9rem; width: 100%; margin-left: 8px; color: #0F172A; }
+
+    /* Form Cards */
+    .cirms-content { padding: 1.5rem 1.85rem 2.25rem; max-width: 1380px; width: 100%; }
+    .page-heading { font-size: 1.65rem; font-weight: 700; color: #0F172A; margin-bottom: 1.25rem; letter-spacing: -0.3px; }
+    .section-card { background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 12px; padding: 1.5rem 1.65rem; box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04); height: 100%; display: flex; flex-direction: column; }
+    .section-header { font-size: 0.92rem; font-weight: 800; color: #0F172A; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 1.15rem; padding-bottom: 0.6rem; border-bottom: 1px solid #F1F5F9; }
+
+    .form-field-label { font-size: 0.88rem; font-weight: 600; color: #1E293B; margin-bottom: 0.38rem; display: block; }
+    .section-card input[type="text"], .section-card input[type="date"], .section-card input[type="time"], .section-card select, .section-card textarea {
+        width: 100%; border: 1.5px solid #CBD5E1; border-radius: 8px; padding: 0.56rem 0.85rem; font-size: 0.9rem; color: #0F172A; background: #FFFFFF;
+    }
+    .section-card input:focus, .section-card select:focus, .section-card textarea:focus { outline: none; border-color: #2563EB; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
+    .section-card textarea { min-height: 145px; resize: vertical; }
+
+    /* Affected Assets Grid */
+    .assets-check-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.55rem 0.5rem; padding: 0.35rem 0; }
+    @media (max-width: 1200px) { .assets-check-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .asset-option { display: flex; align-items: center; gap: 7px; font-size: 0.85rem; color: #334155; cursor: pointer; }
+    .asset-option input { width: 16px; height: 16px; accent-color: #2563EB; }
+
+    /* Evidence Dropzone */
+    .upload-box { background: #F8FAFC; border: 1.5px dashed #CBD5E1; border-radius: 10px; padding: 1rem; text-align: center; position: relative; cursor: pointer; }
+    .upload-box:hover { border-color: #2563EB; background: #EFF6FF; }
+    .upload-box input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+    .file-cards-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.55rem; margin-top: 0.75rem; text-align: left; }
+    @media (max-width: 992px) { .file-cards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .file-chip-card { background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 7px; padding: 0.48rem 0.6rem; font-size: 0.76rem; font-weight: 600; color: #1E293B; }
+    .file-chip-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 5px; }
+    .progress-mini { height: 4px; background: #E2E8F0; border-radius: 99px; margin-top: 5px; overflow: hidden; }
+    .progress-mini > div { height: 100%; background: #2563EB; border-radius: 99px; }
+
+    /* Bottom Action Buttons */
+    .btn-row { display: grid; grid-template-columns: 1.2fr 1.1fr 0.85fr; gap: 0.7rem; margin-top: 1.25rem; }
+    .btn-submit-main { background: #1D63DC; color: #FFFFFF; font-weight: 700; font-size: 0.83rem; border: none; border-radius: 8px; padding: 0.68rem 0.75rem; }
+    .btn-submit-main:hover { background: #1E40AF; }
+    .btn-draft-sec { background: #E2E8F0; color: #334155; font-weight: 700; font-size: 0.83rem; border: none; border-radius: 8px; padding: 0.68rem 0.75rem; }
+    .btn-draft-sec:hover { background: #CBD5E1; }
+    .btn-cancel-sec { background: #FFFFFF; color: #334155; font-weight: 700; font-size: 0.83rem; border: 1.5px solid #CBD5E1; border-radius: 8px; padding: 0.68rem 0.75rem; text-decoration: none; text-align: center; }
+    .btn-cancel-sec:hover { background: #F8FAFC; color: #0F172A; }
+
+    @media (max-width: 820px) { .cirms-sidebar { display: none; } .cirms-content { padding: 1.15rem; } }
+</style>
+
+<div class="cirms-wrapper">
+    <!-- Left Sidebar (Exact Sequence) -->
+    <aside class="cirms-sidebar">
+        <a href="{% if request.user.is_staff %}{% url 'admin_dashboard' %}{% else %}{% url 'user_dashboard' %}{% endif %}" class="sidebar-logo">
+            <svg width="42" height="48" viewBox="0 0 48 54" fill="none">
+                <path d="M24 2L4 10V25.5C4 38.6 12.5 50.6 24 53.5C35.5 50.6 44 38.6 44 25.5V10L24 2Z" fill="#1D4ED8"/>
+                <path d="M24 5.2L7 12V25.3C7 36.8 14.3 47.4 24 50.1C33.7 47.4 41 36.8 41 25.3V12L24 5.2Z" fill="#FFFFFF"/>
+                <path d="M24 7.5L9.5 13.3V25.2C9.5 35.4 15.8 44.8 24 47.4V7.5Z" fill="#3B82F6"/>
+                <path d="M24 7.5L38.5 13.3V25.2C38.5 35.4 32.2 44.8 24 47.4V7.5Z" fill="#1E40AF"/>
+            </svg>
+            <span class="fw-bold small mt-1" style="color: #0B192C; letter-spacing: 0.8px;">CIRMS PORTAL</span>
+        </a>
+
+        <ul class="sidebar-menu">
+            <li>
+                <a href="{% if request.user.is_staff %}{% url 'admin_dashboard' %}{% else %}{% url 'user_dashboard' %}{% endif %}" class="sidebar-item">
+                    <i class="bi bi-grid"></i><span>Dashboard</span>
+                </a>
+            </li>
+            <li>
+                <a href="{% url 'report_incident' %}" class="sidebar-item active">
+                    <i class="bi bi-file-earmark-plus"></i><span>New Report</span>
+                </a>
+            </li>
+            <li>
+                <a href="{% url 'user_dashboard' %}" class="sidebar-item">
+                    <i class="bi bi-file-earmark-text"></i><span>My Reports</span>
+                </a>
+            </li>
+            <li>
+                <a class="sidebar-item" data-bs-toggle="modal" data-bs-target="#threatModal">
+                    <i class="bi bi-shield-plus"></i><span>Threat Intelligence</span>
+                </a>
+            </li>
+            <li>
+                {% if request.user.is_staff %}
+                <a href="{% url 'admin_dashboard' %}" class="sidebar-item"><i class="bi bi-gear"></i><span>Admin Settings</span></a>
+                {% else %}
+                <a class="sidebar-item" data-bs-toggle="modal" data-bs-target="#rbacModal"><i class="bi bi-gear"></i><span>Admin Settings</span></a>
+                {% endif %}
+            </li>
+            <li>
+                <a class="sidebar-item" data-bs-toggle="modal" data-bs-target="#profileModal">
+                    <i class="bi bi-person"></i><span>Profile</span>
+                </a>
+            </li>
+        </ul>
+
+        <div class="mt-auto pt-3 border-top">
+            <a href="{% url 'logout' %}" class="btn btn-outline-danger btn-sm w-100 fw-semibold">
+                <i class="bi bi-box-arrow-right me-1"></i>Logout
+            </a>
+        </div>
+    </aside>
+
+    <!-- Main Right Workspace -->
+    <div class="cirms-main">
+        <!-- Top Header Bar -->
+        <header class="cirms-topbar">
+            <div class="topbar-search">
+                <i class="bi bi-search text-secondary"></i>
+                <input type="text" placeholder="Search">
+            </div>
+
+            <div class="d-flex align-items-center gap-3">
+                <i class="bi bi-search text-secondary fs-5 d-none d-sm-inline"></i>
+                <a href="{% url 'user_dashboard' %}" class="position-relative text-dark text-decoration-none">
+                    <i class="bi bi-bell fs-5"></i>
+                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 0.62rem;">1</span>
+                </a>
+                <div class="dropdown">
+                    <button class="btn btn-sm btn-light border dropdown-toggle fw-semibold d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown">
+                        <i class="bi bi-person"></i><span>{{ request.user.username|default:"User" }}</span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                        <li><a class="dropdown-item small" href="{% url 'user_dashboard' %}">My Dashboard</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item small text-danger" href="{% url 'logout' %}">Logout</a></li>
+                    </ul>
+                </div>
+            </div>
+        </header>
+
+        <!-- Form Content Area -->
+        <main class="cirms-content">
+            <h1 class="page-heading">Submit Incident Report</h1>
+
+            <form method="POST" enctype="multipart/form-data" id="reportMainForm">
+                {% csrf_token %}
+                <div class="row g-4">
+                    <!-- Column 1: INCIDENT DETAILS -->
+                    <div class="col-lg-6">
+                        <div class="section-card">
+                            <div class="section-header">Incident Details</div>
+
+                            <div class="mb-3">
+                                <label class="form-field-label" for="{{ form.title.id_for_label }}"><span class="text-danger">*</span>Title:</label>
+                                {{ form.title }}
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-field-label" for="{{ form.category.id_for_label }}">Incident Type:</label>
+                                {{ form.category }}
+                            </div>
+
+                            <div class="row g-3 mb-3">
+                                <div class="col-sm-6">
+                                    <label class="form-field-label" for="date_discovered">Date Discovered:</label>
+                                    <input type="date" id="date_discovered">
+                                </div>
+                                <div class="col-sm-6">
+                                    <label class="form-field-label" for="time_discovered">Time Discovered:</label>
+                                    <input type="time" id="time_discovered">
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-field-label" for="{{ form.description.id_for_label }}">Description:</label>
+                                {{ form.description }}
+                            </div>
+
+                            <div class="mt-auto">
+                                <label class="form-field-label" for="tags_input">Tags:</label>
+                                <input type="text" id="tags_input" placeholder="Add common tags to add...">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Column 2: ASSETS & PRIORITY -->
+                    <div class="col-lg-6">
+                        <div class="section-card">
+                            <div class="section-header">Assets &amp; Priority</div>
+
+                            <div class="mb-3">
+                                <label class="form-field-label" for="dept_input">Reporter Department:</label>
+                                <input type="text" id="dept_input" placeholder="e.g., IT Security, Finance, Operations">
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-field-label">Affected Assets:</label>
+                                <div class="assets-check-grid">
+                                    <label class="asset-option"><input type="checkbox" name="assets" value="Workstation"> Workstation</label>
+                                    <label class="asset-option"><input type="checkbox" name="assets" value="Server"> Server</label>
+                                    <label class="asset-option"><input type="checkbox" name="assets" value="Cloud"> Cloud</label>
+                                    <label class="asset-option"><input type="checkbox" name="assets" value="Network"> Network</label>
+                                    <label class="asset-option"><input type="checkbox" name="assets" value="User Account"> User Account</label>
+                                    <label class="asset-option"><input type="checkbox" name="assets" value="Mobile Device"> Mobile Device</label>
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-field-label" for="{{ form.severity.id_for_label }}">Urgency/Priority:</label>
+                                {{ form.severity }}
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-field-label" for="impact_select">Impact Assessment (Reporter's):</label>
+                                <select id="impact_select">
+                                    <option value="Low">Low</option>
+                                    <option value="Medium" selected>Medium</option>
+                                    <option value="High">High</option>
+                                    <option value="Critical">Critical</option>
+                                </select>
+                            </div>
+
+                            <div class="mb-2">
+                                <label class="form-field-label" for="{{ form.evidence.id_for_label }}">Upload Evidence:</label>
+                                <div class="upload-box">
+                                    {{ form.evidence }}
+                                    <div class="small fw-semibold text-dark">Drag and drop files or <span class="text-primary text-decoration-underline">browse.</span></div>
+                                    <div class="file-cards-grid" id="evidencePreviewList">
+                                        <div class="file-chip-card">
+                                            <div class="file-chip-name"><i class="bi bi-file-earmark-image text-primary"></i> Screenshot.png</div>
+                                            <div class="progress-mini"><div style="width: 75%;"></div></div>
+                                        </div>
+                                        <div class="file-chip-card">
+                                            <div class="file-chip-name"><i class="bi bi-file-earmark-text text-primary"></i> Email_header.txt</div>
+                                            <div class="progress-mini"><div style="width: 65%;"></div></div>
+                                        </div>
+                                        <div class="file-chip-card">
+                                            <div class="file-chip-name"><i class="bi bi-file-earmark-spreadsheet text-primary"></i> Log_file.csv</div>
+                                            <div class="progress-mini"><div style="width: 85%;"></div></div>
+                                        </div>
+                                        <div class="file-chip-card">
+                                            <div class="file-chip-name"><i class="bi bi-file-earmark-spreadsheet text-primary"></i> Log_file.csv</div>
+                                            <div class="progress-mini"><div style="width: 70%;"></div></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mt-auto">
+                                <div class="btn-row">
+                                    <button type="submit" class="btn-submit-main">SUBMIT REPORT</button>
+                                    <button type="button" class="btn-draft-sec" onclick="alert('Report draft saved in browser session.')">SAVE AS DRAFT</button>
+                                    <a href="{% if request.user.is_staff %}{% url 'admin_dashboard' %}{% else %}{% url 'user_dashboard' %}{% endif %}" class="btn-cancel-sec">CANCEL</a>
+                                </div>
+                                <div class="text-end text-muted mt-2" style="font-size: 0.76rem;">
+                                    <span class="text-danger fw-bold">*</span> Required fields are marked with an asterisk.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </main>
+    </div>
+</div>
+
+<!-- Info Modals -->
+<div class="modal fade" id="threatModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><div class="modal-header bg-dark text-white"><h6 class="modal-title">Threat Intelligence Advisories</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div><div class="modal-body small">Active monitoring enabled for Phishing, Malware, Ransomware, and Unauthorized Access indicators.</div></div></div></div>
+<div class="modal fade" id="rbacModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><div class="modal-header bg-dark text-white"><h6 class="modal-title">Access Restricted (RBAC)</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div><div class="modal-body small">Admin Settings are restricted to SOC Administrators only.</div></div></div></div>
+<div class="modal fade" id="profileModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><div class="modal-header bg-dark text-white"><h6 class="modal-title">User Profile</h6><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div><div class="modal-body small"><p class="mb-1"><strong>Username:</strong> {{ request.user.username }}</p><p class="mb-0"><strong>Role:</strong> {% if request.user.is_staff %}SOC Admin{% else %}Reporter{% endif %}</p></div></div></div></div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const titleEl = document.getElementById('{{ form.title.id_for_label }}');
+    const descEl = document.getElementById('{{ form.description.id_for_label }}');
+    const fileEl = document.getElementById('{{ form.evidence.id_for_label }}');
+    if (titleEl) titleEl.placeholder = 'e.g., Suspicious PDF Email';
+    if (descEl) descEl.placeholder = 'Describe the incident, key indicators, potential impact, etc.';
+
+    if (fileEl) {
+        fileEl.addEventListener('change', function () {
+            if (this.files && this.files.length > 0) {
+                const grid = document.getElementById('evidencePreviewList');
+                grid.innerHTML = Array.from(this.files).map(f => `
+                    <div class="file-chip-card">
+                        <div class="file-chip-name"><i class="bi bi-file-earmark-check-fill text-success"></i> ${f.name}</div>
+                        <div class="progress-mini"><div style="width: 100%;"></div></div>
+                    </div>
+                `).join('');
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

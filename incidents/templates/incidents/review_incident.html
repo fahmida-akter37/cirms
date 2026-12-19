@@ -1,0 +1,70 @@
+{% extends 'incidents/base.html' %}
+{% block title %}Review Incident #INC-{{ incident.id|stringformat:"04d" }} | CIRMS{% endblock %}
+{% block content %}
+<div class="mb-3">
+    <a href="{% url 'admin_dashboard' %}" class="btn btn-sm btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i>Back to SOC Dashboard
+    </a>
+</div>
+
+<div class="row g-4">
+    <!-- Left Column: Incident Details & Evidence -->
+    <div class="col-md-7">
+        <div class="card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h4 class="fw-bold mb-0">#INC-{{ incident.id|stringformat:"04d" }}: {{ incident.title }}</h4>
+                <span class="badge badge-{{ incident.severity }} fs-6">{{ incident.severity }}</span>
+            </div>
+            <p class="text-muted small">
+                Reported by <strong>{{ incident.reporter.username|default:"Unknown" }}</strong> |
+                Category: <strong>{{ incident.category }}</strong> |
+                Submitted: {{ incident.created_at|date:"M d, Y h:i A" }}
+            </p>
+            <hr>
+            <h6 class="fw-bold">Incident Description</h6>
+            <p class="bg-light p-3 rounded">{{ incident.description }}</p>
+
+            <h6 class="fw-bold mt-3">Uploaded Evidence Screenshot</h6>
+            {% if incident.evidence %}
+                {% if incident.is_image %}
+                    <div class="border rounded p-2 text-center bg-light">
+                        <img src="{{ incident.evidence.url }}" alt="Evidence Screenshot" class="img-fluid rounded" style="max-height: 350px;">
+                    </div>
+                {% endif %}
+                <a href="{{ incident.evidence.url }}" target="_blank" class="btn btn-sm btn-outline-primary mt-2">
+                    <i class="bi bi-box-arrow-up-right me-1"></i>Open Full Evidence File
+                </a>
+            {% else %}
+                <p class="text-muted small">No evidence file attached.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Right Column: Admin Review Form -->
+    <div class="col-md-5">
+        <div class="card p-4 border-top border-4 border-primary">
+            <h4 class="fw-bold mb-3"><i class="bi bi-clipboard-check text-primary me-2"></i>Admin Review & Action</h4>
+            <p class="text-muted small">Saving this review will automatically send an alert notification to the reporter.</p>
+
+            <form method="POST">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Update Incident Status</label>
+                    {{ form.status }}
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Re-assess Severity Level</label>
+                    {{ form.severity }}
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Admin Review Note / Feedback to User</label>
+                    {{ form.admin_notes }}
+                </div>
+                <button type="submit" class="btn btn-success w-100 fw-semibold py-2">
+                    <i class="bi bi-check2-circle me-1"></i>Save Review & Notify User
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

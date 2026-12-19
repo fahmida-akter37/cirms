@@ -1,0 +1,28 @@
+{% extends 'incidents/base.html' %}
+{% block title %}Incident Reported | CIRMS{% endblock %}
+{% block content %}
+<div class="row justify-content-center mt-4">
+    <div class="col-md-7">
+        <div class="card p-5 text-center">
+            <i class="bi bi-check-circle-fill text-success" style="font-size: 4rem;"></i>
+            <h2 class="fw-bold text-success mt-3">Incident Reported Successfully!</h2>
+            <p class="text-muted">Tracking ID: <strong>#INC-{{ incident.id|stringformat:"04d" }}</strong> | Severity: <span class="badge badge-{{ incident.severity }}">{{ incident.severity }}</span></p>
+
+            {% if is_critical %}
+                <div class="alert alert-danger fw-semibold">
+                    <i class="bi bi-broadcast me-1"></i>CRITICAL ALERT DISPATCHED! Security Admins have been notified immediately via Dashboard & Email Alert.
+                </div>
+            {% else %}
+                <div class="alert alert-info">
+                    Your report has been stored in the MySQL database and queued for Admin review.
+                </div>
+            {% endif %}
+
+            <div class="d-flex justify-content-center gap-3 mt-3">
+                <a href="{% url 'user_dashboard' %}" class="btn btn-primary">Go to My Dashboard</a>
+                <a href="{% url 'report_incident' %}" class="btn btn-outline-secondary">Report Another Incident</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
